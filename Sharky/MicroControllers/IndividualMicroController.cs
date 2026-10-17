@@ -3780,7 +3780,7 @@
             return $"{MicroPriority} {(GroupUpEnabled ? "group up" : string.Empty)}";
         }
 
-        public List<SC2APIProtocol.Action> AttackWithinArea(UnitCommander commander, List<Point2D> area, Point2D target, Point2D defensivePoint, Point2D groupCenter, int frame)
+        public virtual List<SC2APIProtocol.Action> AttackWithinArea(UnitCommander commander, List<Point2D> area, Point2D target, Point2D defensivePoint, Point2D groupCenter, int frame)
         {
             List<SC2APIProtocol.Action> action = null;
             if (commander.UnitCalculation.Loaded) { return action; }
