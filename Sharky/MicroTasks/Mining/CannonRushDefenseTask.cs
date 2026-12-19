@@ -8,6 +8,8 @@
         MicroTaskData MicroTaskData;
         RequirementService RequirementService;
         SharkyOptions SharkyOptions;
+        SharkyUnitData SharkyUnitData;
+        MapManager MapManager;
 
         int LastClaimFrame;
 
@@ -19,6 +21,8 @@
             MicroTaskData = defaultSharkyBot.MicroTaskData;
             RequirementService = defaultSharkyBot.RequirementService;
             SharkyOptions = defaultSharkyBot.SharkyOptions;
+            SharkyUnitData = defaultSharkyBot.SharkyUnitData;
+            MapManager = defaultSharkyBot.MapManager;
 
            Priority = priority;
 
@@ -50,6 +54,14 @@
 
             var enemyCannons = ActiveUnitData.EnemyUnits.Values.Where(e => e.Unit.UnitType == (uint)UnitTypes.PROTOSS_PHOTONCANNON && !e.NearbyAllies.Any(e => e.Unit.UnitType == (uint)UnitTypes.PROTOSS_NEXUS)).OrderBy(c => Vector2.DistanceSquared(new Vector2(TargetingData.SelfMainBasePoint.X, TargetingData.SelfMainBasePoint.Y), c.Position)).Where(c => Vector2.DistanceSquared(new Vector2(TargetingData.SelfMainBasePoint.X, TargetingData.SelfMainBasePoint.Y), c.Position) < 2500);
             var enemyPylons = ActiveUnitData.EnemyUnits.Values.Where(e => e.Unit.UnitType == (uint)UnitTypes.PROTOSS_PYLON && !e.NearbyAllies.Any(e => e.Unit.UnitType == (uint)UnitTypes.PROTOSS_NEXUS) && !e.NearbyEnemies.Any(e => e.UnitClassifications.HasFlag(UnitClassification.ArmyUnit))).OrderBy(c => Vector2.DistanceSquared(new Vector2(TargetingData.SelfMainBasePoint.X, TargetingData.SelfMainBasePoint.Y), c.Position)).Where(c => Vector2.Distance(new Vector2(TargetingData.SelfMainBasePoint.X, TargetingData.SelfMainBasePoint.Y), c.Position) < 25);
+            if (MapManager.FullyWalled() && (enemyCannons.Any() || enemyPylons.Any()))
+            {
+                var townhalls = ActiveUnitData.SelfUnits.Values.Where(x => SharkyUnitData.ResourceCenterTypes.Contains((UnitTypes)x.Unit.UnitType));
+                var townHallComponents = townhalls.SelectMany(MapManager.GetConnectedComponents).Distinct().ToArray();
+                Console.WriteLine($"CannonRushDefenseTask: Adjusting enemy cannons and pylons because fully walled; found {townHallComponents.Length} town hall component(s)");
+                enemyCannons = enemyCannons.Where(x => MapManager.GetConnectedComponents(x).Any(townHallComponents.Contains));
+                enemyPylons = enemyPylons.Where(x => MapManager.GetConnectedComponents(x).Any(townHallComponents.Contains));
+            }
 
             if (frame < SharkyOptions.FramesPerSecond * 65)
             {
