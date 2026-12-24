@@ -101,7 +101,7 @@
                 return false; // TODO: unless a unit is invisible
             }
 
-            var revelationLocation = GetBestRevelationLocation(commander);
+            var revelationLocation = GetBestRevelationLocation(commander, frame);
             if (revelationLocation != null)
             {
                 CameraManager.SetCamera(revelationLocation);
@@ -112,21 +112,22 @@
             return false;
         }
 
-        Point2D GetBestRevelationLocation(UnitCommander commander)
+        Point2D GetBestRevelationLocation(UnitCommander commander, int frame)
         {
-            var enemiesInRange = commander.UnitCalculation.NearbyEnemies.Where(e => !e.Attributes.Contains(SC2APIProtocol.Attribute.Structure) && Vector2.DistanceSquared(e.Position, commander.UnitCalculation.Position) < RevelationRange * RevelationRange);
+            var enemies = commander.UnitCalculation.NearbyEnemies.Where(e => e.FrameLastSeen == frame && !e.Attributes.Contains(SC2APIProtocol.Attribute.Structure));
+            var enemiesInRange = enemies.Where(e => Vector2.DistanceSquared(e.Position, commander.UnitCalculation.Position) < RevelationRange * RevelationRange);
 
             if (!enemiesInRange.Any())
             {
-                enemiesInRange = commander.UnitCalculation.NearbyEnemies.Where(e => !e.Attributes.Contains(SC2APIProtocol.Attribute.Structure));
-                if (enemiesInRange.Count() == 0)
+                enemiesInRange = enemies;
+                if (!enemiesInRange.Any())
                 {
                     return null;
                 }
             }
 
             var hitCounts = new Dictionary<Point, float>();
-            foreach (var enemyAttack in commander.UnitCalculation.NearbyEnemies)
+            foreach (var enemyAttack in enemies)
             {
                 float hits = 0;
                 foreach (var hitEnemy in enemiesInRange)
